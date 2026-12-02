@@ -50,6 +50,11 @@ export function fromUnknown(err: unknown): CloakError {
     if (err.name === 'CloakBrowserLicenseError') {
       return new CloakError('LICENSE_ERROR', err.message);
     }
+    // cloakbrowser 0.7+ requires a key for every launch. Some builds surface
+    // the no-key state as a plain Error rather than CloakBrowserLicenseError.
+    if (/No CloakBrowser license key/i.test(err.message)) {
+      return new CloakError('LICENSE_ERROR', err.message);
+    }
     // Map known Playwright/cloakbrowser errors
     const msg = err.message;
     // Some cloakbrowser builds throw a *plain* Error for license problems —

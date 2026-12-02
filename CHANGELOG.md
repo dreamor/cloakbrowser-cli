@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.12] - 2026-12-02
+
+### Changed
+
+- **Compatibility with cloakbrowser 0.7.3** — typecheck and the full unit suite pass against the new release. The peer floor is now `cloakbrowser >=0.7.3`, and `playwright-core` is capped at `>=1.53.0 <1.66.0` to match cloakbrowser 0.7.3's declared peer range (Playwright 1.66 is untested upstream). Reviewed the 0.7 API removals (`CHROMIUM_VERSION`, `checkForUpdate`, binary-version gates): this CLI never used them. `binaryInfo()`'s nullable `version`/`binaryPath`/`cacheDir` are already handled as opaque JSON.
+- **License-key requirement surfaced** — cloakbrowser 0.7 requires a license key for every launch (a free key provides the latest build with 1 concurrent session). Install docs/help now point at `npx cloakbrowser login`; plain `Error('No CloakBrowser license key…')` also maps to `LICENSE_ERROR` instead of `INTERNAL_ERROR`. `cloak binary install|info|update` now accept `--license-key`, `--browser-version`, and `--release-channel`.
+- **`cloak doctor` checks the license and Playwright version** — reports whether a key is available via `CLOAKBROWSER_LICENSE_KEY` or `~/.cloakbrowser/license.key`, and flags a `playwright-core` outside cloakbrowser 0.7.3's supported range.
+- **`cloak version` reports `playwright_core`** — added alongside the existing CLI, cloakbrowser, and cached-binary versions.
+
 ## [0.5.11] - 2026-10-10
 
 ### Changed

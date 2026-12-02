@@ -62,6 +62,13 @@ describe('fromUnknown', () => {
     expect(mapped.message).toBe('CloakBrowser Pro: license key is invalid.');
   });
 
+  it('maps the cloakbrowser 0.7 no-key error to LICENSE_ERROR even without the class name', () => {
+    const e = new Error('No CloakBrowser license key. Get one free: https://cloakbrowser.dev/#claim=abc');
+    const mapped = fromUnknown(e);
+    expect(mapped.code).toBe('LICENSE_ERROR');
+    expect(mapped.message).toContain('Get one free');
+  });
+
   it('handles non-Error values', () => {
     expect(fromUnknown('something').code).toBe('INTERNAL_ERROR');
   });

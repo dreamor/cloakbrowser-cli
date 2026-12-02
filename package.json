@@ -1,6 +1,6 @@
 {
   "name": "@dreamor/cloakbrowser-cli",
-  "version": "0.5.11",
+  "version": "0.5.12",
   "description": "Agent-friendly CLI for CloakBrowser — stealth Chromium that passes bot detection. Covers all CloakBrowser features for use by AI agents.",
   "type": "module",
   "bin": {
@@ -57,9 +57,9 @@
     "turndown": "^7.2.0"
   },
   "peerDependencies": {
-    "cloakbrowser": ">=0.5.2",
+    "cloakbrowser": ">=0.7.3",
     "mmdb-lib": ">=2.0.0",
-    "playwright-core": ">=1.53.0",
+    "playwright-core": ">=1.53.0 <1.66.0",
     "socks-proxy-agent": ">=10.0.0"
   },
   "peerDependenciesMeta": {
@@ -81,9 +81,9 @@
     "@types/jsdom": "^21.1.7",
     "@types/node": "^22.0.0",
     "@types/turndown": "^5.0.5",
-    "cloakbrowser": ">=0.6.4",
+    "cloakbrowser": ">=0.7.3",
     "eslint": "^10.7.0",
-    "playwright-core": ">=1.53.0",
+    "playwright-core": ">=1.65.2 <1.66.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "typescript-eslint": "^8.65.0",

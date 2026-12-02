@@ -18,9 +18,14 @@ type GF = () => GlobalFlags;
 export function buildBinaryCmd(g: GF): Command {
   const cmd = new Command('binary').description('Manage the stealth Chromium binary');
 
-  cmd.command('install')
-    .description('Pre-download the stealth Chromium binary')
-    .action(async () => {
+  const withBinaryOpts = (c: Command): Command => c
+    .option('--license-key <key>', 'License key (cloakbrowser 0.7+; also CLOAKBROWSER_LICENSE_KEY)')
+    .option('--browser-version <version>', 'Pin a specific Chromium build')
+    .option('--release-channel <name>', 'Release channel (stable|preview)');
+
+  withBinaryOpts(cmd.command('install'))
+    .description('Pre-download the stealth Chromium binary (cloakbrowser 0.7+ needs a license key; free key: npx cloakbrowser login)')
+    .action(async (opts: Record<string, unknown>) => {
       const flags = g();
       try {
         const cb = await loadCloakBrowser();
@@ -28,25 +33,31 @@ export function buildBinaryCmd(g: GF): Command {
           fail(new Error('cloakbrowser.ensureBinary not available — upgrade cloakbrowser'), flags);
           return;
         }
-        const path = await withCloakbrowserStdoutRerouted(() => cb.ensureBinary!());
+        const path = await withCloakbrowserStdoutRerouted(() => cb.ensureBinary!(
+          opts.licenseKey as string | undefined,
+          opts.browserVersion as string | undefined,
+          opts.releaseChannel as string | undefined,
+        ));
         ok({ installed: true, path }, flags);
       } catch (err) { fail(err, flags); }
     });
 
-  cmd.command('info')
+  withBinaryOpts(cmd.command('info'))
     .description('Show binary info (version, path, platform)')
-    .action(async () => {
+    .action(async (opts: Record<string, unknown>) => {
       const flags = g();
       try {
         const cb = await loadCloakBrowser();
-        const info = cb.binaryInfo ? cb.binaryInfo() : { unavailable: true };
+        const info = cb.binaryInfo
+          ? cb.binaryInfo(opts.browserVersion as string | undefined, opts.releaseChannel as string | undefined)
+          : { unavailable: true };
         ok(info, flags);
       } catch (err) { fail(err, flags); }
     });
 
-  cmd.command('update')
-    .description('Check for and download newer binary (ensureBinary)')
-    .action(async () => {
+  withBinaryOpts(cmd.command('update'))
+    .description('Download the latest binary for the active license (ensureBinary)')
+    .action(async (opts: Record<string, unknown>) => {
       const flags = g();
       try {
         const cb = await loadCloakBrowser();
@@ -54,7 +65,11 @@ export function buildBinaryCmd(g: GF): Command {
           fail(new Error('cloakbrowser.ensureBinary not available'), flags);
           return;
         }
-        const path = await withCloakbrowserStdoutRerouted(() => cb.ensureBinary!());
+        const path = await withCloakbrowserStdoutRerouted(() => cb.ensureBinary!(
+          opts.licenseKey as string | undefined,
+          opts.browserVersion as string | undefined,
+          opts.releaseChannel as string | undefined,
+        ));
         ok({ updated: true, path }, flags);
       } catch (err) { fail(err, flags); }
     });

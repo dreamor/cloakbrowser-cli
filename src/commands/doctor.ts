@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { Command } from 'commander';
 import { ok, fail, type GlobalFlags } from '../output.js';
 import { loadCloakBrowser } from '../browser.js';
@@ -6,6 +8,35 @@ import { paths } from '../utils/paths.js';
 import { status as daemonStatus } from '../daemon/lifecycle.js';
 
 type GF = () => GlobalFlags;
+
+/**
+ * cloakbrowser 0.7+ requires a license key for every launch (a free key is
+ * available). Resolve the same two non-interactive sources the wrapper reads:
+ * the env var and the saved key file under its cache dir.
+ */
+function licenseStatus(): { ok: boolean; detail: string } {
+  if (process.env.CLOAKBROWSER_LICENSE_KEY) {
+    return { ok: true, detail: 'CLOAKBROWSER_LICENSE_KEY is set' };
+  }
+  const cacheDir = process.env.CLOAKBROWSER_CACHE_DIR || join(homedir(), '.cloakbrowser');
+  const keyPath = join(cacheDir, 'license.key');
+  if (existsSync(keyPath)) {
+    return { ok: true, detail: keyPath };
+  }
+  return {
+    ok: false,
+    detail: "No license key found — run 'npx cloakbrowser login' for a free key (required by cloakbrowser 0.7+)",
+  };
+}
+
+/** cloakbrowser 0.7.3 supports playwright-core >=1.53.0 <1.66.0. */
+export function isPlaywrightSupported(version: string): boolean {
+  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
+  if (!m) return false;
+  const major = Number(m[1]);
+  const minor = Number(m[2]);
+  return major === 1 && minor >= 53 && minor <= 65;
+}
 
 export function buildDoctorCmd(g: GF): Command {
   return new Command('doctor').description('Diagnose installation and runtime').action(async () => {
@@ -32,10 +63,22 @@ export function buildDoctorCmd(g: GF): Command {
       checks.push({ name: 'cloakbrowser', ok: false, detail: (err as Error).message });
     }
 
+    // License key — cloakbrowser 0.7+ refuses every launch without one.
+    checks.push({ name: 'license', ...licenseStatus() });
+
     // playwright-core
+    let pwVersion: string | undefined;
     try {
       await import('playwright-core');
       checks.push({ name: 'playwright-core', ok: true });
+      pwVersion = await readPackageVersion('playwright-core');
+      if (pwVersion) {
+        checks.push({
+          name: 'playwright-core.version',
+          ok: isPlaywrightSupported(pwVersion),
+          detail: `${pwVersion} (cloakbrowser 0.7.3 requires >=1.53.0 <1.66.0)`,
+        });
+      }
     } catch (err) {
       checks.push({ name: 'playwright-core', ok: false, detail: (err as Error).message });
     }
@@ -102,18 +145,20 @@ function detectorUrl(name: string): string {
 }
 
 export function buildVersionCmd(g: GF, cliVersion: string): Command {
-  return new Command('version').description('Show versions for cli, cloakbrowser, and chromium').action(async () => {
+  return new Command('version').description('Show versions for cli, cloakbrowser, playwright-core, and cached Chromium').action(async () => {
     const flags = g();
     let cbInfo: unknown = null;
     let cbVersion: string | undefined;
+    let pwVersion: string | undefined;
     try {
       const cb = await loadCloakBrowser();
       if (cb.binaryInfo) cbInfo = cb.binaryInfo();
       cbVersion = await readPackageVersion('cloakbrowser');
+      pwVersion = await readPackageVersion('playwright-core');
     } catch {
       // ignore
     }
-    ok({ cli: cliVersion, cloakbrowser: cbVersion ?? 'unknown', binary: cbInfo, node: process.version, platform: process.platform }, flags);
+    ok({ cli: cliVersion, cloakbrowser: cbVersion ?? 'unknown', playwright_core: pwVersion ?? 'unknown', binary: cbInfo, node: process.version, platform: process.platform }, flags);
   });
 }
 

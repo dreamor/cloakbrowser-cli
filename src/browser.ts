@@ -91,8 +91,8 @@ type CloakModule = {
   // throws `The "path" argument must be of type string. Received undefined`
   // because cloakbrowser reads `options.userDataDir`, not a first positional arg.
   launchPersistentContext?: (opts: Record<string, unknown>) => Promise<AnyContext>;
-  ensureBinary?: () => Promise<string>;
-  binaryInfo?: () => unknown;
+  ensureBinary?: (licenseKey?: string, browserVersion?: string, releaseChannel?: string) => Promise<string>;
+  binaryInfo?: (browserVersion?: string, releaseChannel?: string) => unknown;
   clearCache?: () => unknown;
   // Optional helpers exported since cloakbrowser v0.3.29.
   // buildLaunchOptions – builds Playwright launch options from raw config

@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { readPackageVersion } from '../../src/commands/doctor.js';
+import { isPlaywrightSupported, readPackageVersion } from '../../src/commands/doctor.js';
+
+describe('isPlaywrightSupported', () => {
+  it('accepts the range cloakbrowser 0.7.3 declares', () => {
+    expect(isPlaywrightSupported('1.53.0')).toBe(true);
+    expect(isPlaywrightSupported('1.60.0')).toBe(true);
+    expect(isPlaywrightSupported('1.65.2')).toBe(true);
+  });
+
+  it('rejects versions outside >=1.53.0 <1.66.0', () => {
+    expect(isPlaywrightSupported('1.52.0')).toBe(false);
+    expect(isPlaywrightSupported('1.66.0')).toBe(false);
+    expect(isPlaywrightSupported('2.0.0')).toBe(false);
+    expect(isPlaywrightSupported('not-a-version')).toBe(false);
+  });
+});
 
 describe('readPackageVersion', () => {
   it('reads a real installed package version despite a restrictive "exports" map', async () => {

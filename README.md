@@ -6,6 +6,7 @@
 
 ```bash
 npm install -g @dreamor/cloakbrowser-cli cloakbrowser playwright-core
+npx cloakbrowser login           # CloakBrowser 0.7+ requires a key; this gets/saves a free one
 cloak doctor                    # confirm everything is installed
 cloak binary install            # one-time ~200MB Chromium download
 cloak fetch https://example.com --markdown --pretty
@@ -60,9 +61,9 @@ The daemon keeps `Browser`, `Context`, and `Page` instances alive between CLI in
 npm install -g @dreamor/cloakbrowser-cli cloakbrowser playwright-core
 ```
 
-Requires Node 20.19+ or 22.12+. Peer deps `cloakbrowser` (≥ 0.3.0, 0.6.0+ recommended) and `playwright-core` (≥ 1.53.0) are installed alongside. Optional peers `mmdb-lib` and `socks-proxy-agent` enable Pro GeoIP and SOCKS proxy features.
+Requires Node 20.19+ or 22.12+. Peer deps `cloakbrowser` (≥ 0.7.3) and `playwright-core` (≥ 1.53.0, < 1.66.0) are installed alongside. Optional peers `mmdb-lib` and `socks-proxy-agent` enable GeoIP and SOCKS proxy features.
 
-First real browser launch downloads the stealth Chromium binary (~200MB, cached at `~/.cloakbrowser/`). Pre-download with `cloak binary install`.
+**CloakBrowser 0.7+ requires a license key for every launch** (a free key covers the latest build with 1 concurrent session). Create or save one with `npx cloakbrowser login`; `--license-key` / `CLOAKBROWSER_LICENSE_KEY` also work. The first real browser launch downloads the stealth Chromium binary (~200MB, cached at `~/.cloakbrowser/`); pre-download with `cloak binary install`.
 
 ## Agent integration
 
@@ -182,7 +183,7 @@ All interaction commands accept bare cloak UIDs (e.g. `cloak click @session u7` 
 `cloak scrape <url> --selector <sel> [--multi] [--attr <name>] [launch opts]`
 
 ### Binary management
-`cloak binary install|info|update|clear-cache` — uses cloakbrowser's JS surface (`ensureBinary`, `binaryInfo`, `clearCache`).
+`cloak binary install|info|update|clear-cache` — uses cloakbrowser's JS surface (`ensureBinary`, `binaryInfo`, `clearCache`). With cloakbrowser 0.7+, `install`/`update` need a saved license key (`npx cloakbrowser login`) or `--license-key`; `install`, `info`, and `update` also accept `--browser-version` and `--release-channel`.
 
 ### CDP server passthrough
 `cloak serve [--port] [--host] [--headless true|false] [--proxy-server]` — wraps `python -m cloakbrowser.cloakserve`. Requires the Python install of cloakbrowser.
@@ -205,7 +206,7 @@ Every CloakBrowser launch flag is exposed:
 - **Humanize**: `--humanize`, `--humanize-preset careful|default|fast`, `--humanize-config <json>`
 - **Context-level**: `--storage-state <path>`, `--extra-headers <json>`, `--permissions <json>`, `--extension <path>` (⚠️ currently non-functional: Chromium 137+ removed `--load-extension` side-loading — CLI fails fast with UNSUPPORTED_OPERATION)
 - **Misc**: `--extra-args <json>` (extra Chromium args), `--slow-mo <ms>`, `--timeout <ms>`
-- **Pro**: `--license-key <key>` (or `CLOAKBROWSER_LICENSE_KEY` env), `--browser-version <version>` (pin Chromium build, e.g. `148.0.7778.215.5`)
+- **License / binary**: `--license-key <key>` (required by cloakbrowser 0.7+; free key via `npx cloakbrowser login`; or `CLOAKBROWSER_LICENSE_KEY` env), `--browser-version <version>` (pin Chromium build, e.g. `154.0.8037.57.1`)
 
 Context-level options or `--persistent` cause `cloak` to use `launchContext` / `launchPersistentContext` automatically.
 
@@ -287,7 +288,7 @@ cloak goto "$SID" https://example.com
 | `CLOAK_BATCH_MAX_BYTES` | No | Max batch stdin bytes | `1000000` (1 MB) |
 | `CLOAK_BATCH_MAX_LINES` | No | Max batch stdin lines | `200` |
 | `PYTHON` | No | Python interpreter for `cloak serve` | `python3` |
-| `CLOAKBROWSER_LICENSE_KEY` | No | CloakBrowser Pro license key (or use `--license-key`) | `sk-xxxx` |
+| `CLOAKBROWSER_LICENSE_KEY` | Yes* | CloakBrowser license key (or use `--license-key` / `npx cloakbrowser login`). *Required by cloakbrowser 0.7+; a free key works. | `cb_xxxx` |
 
 ## Architecture
 
