@@ -61,7 +61,7 @@ The daemon keeps `Browser`, `Context`, and `Page` instances alive between CLI in
 npm install -g @dreamor/cloakbrowser-cli cloakbrowser playwright-core
 ```
 
-Requires Node 20.19+ or 22.12+. Peer deps `cloakbrowser` (≥ 0.7.3) and `playwright-core` (≥ 1.53.0, < 1.66.0) are installed alongside. Optional peers `mmdb-lib` and `socks-proxy-agent` enable GeoIP and SOCKS proxy features.
+Requires Node.js ≥ 22.12.0. Peer deps `cloakbrowser` (≥ 0.8.1, < 0.9.0) and `playwright-core` (≥ 1.53.0, < 1.66.0) are installed alongside. Optional peers `mmdb-lib` and `socks-proxy-agent` enable GeoIP and SOCKS proxy features.
 
 **CloakBrowser 0.7+ requires a license key for every launch** (a free key covers the latest build with 1 concurrent session). Create or save one with `npx cloakbrowser login`; `--license-key` / `CLOAKBROWSER_LICENSE_KEY` also work. The first real browser launch downloads the stealth Chromium binary (~200MB, cached at `~/.cloakbrowser/`); pre-download with `cloak binary install`.
 
@@ -202,8 +202,8 @@ Every CloakBrowser launch flag is exposed:
 - **Mode**: `--headless` / `--no-headless`, `--persistent <dir>` (cookies/state survive), `--channel <name>`
 - **Network**: `--proxy <url>` (HTTP/SOCKS5), `--geoip` (auto timezone/locale from proxy exit IP)
 - **Identity / fingerprint**: `--fingerprint <seed>` (deterministic), `--platform windows|macos|linux`, `--platform-version`, `--brand`, `--brand-version`, `--gpu-vendor`, `--gpu-renderer`, `--hardware-concurrency`, `--device-memory`, `--screen WxH`, `--webrtc-ip auto|<ip>`
-- **Locale / display**: `--timezone`, `--locale`, `--user-agent`, `--viewport WxH`, `--color-scheme light|dark`
-- **Humanize**: `--humanize`, `--humanize-preset careful|default|fast`, `--humanize-config <json>`
+- **Locale / display**: `--timezone`, `--locale`, `--user-agent`, `--viewport WxH`, `--color-scheme light|dark`. Since CLI 0.5.14, `--viewport 1280x720` requests a **window** size (`--window-size=1280,720`), not an exact CSS viewport. The page follows the window; browser UI can reduce the visible area. Do not combine it with `--window-size` or `--start-maximized` in `--extra-args`.
+- **Humanize**: `--humanize`, `--humanize-preset careful|default`, `--humanize-config <json>`
 - **Context-level**: `--storage-state <path>`, `--extra-headers <json>`, `--permissions <json>`, `--extension <path>` (⚠️ currently non-functional: Chromium 137+ removed `--load-extension` side-loading — CLI fails fast with UNSUPPORTED_OPERATION)
 - **Misc**: `--extra-args <json>` (extra Chromium args), `--slow-mo <ms>`, `--timeout <ms>`
 - **License / binary**: `--license-key <key>` (required by cloakbrowser 0.7+; free key via `npx cloakbrowser login`; or `CLOAKBROWSER_LICENSE_KEY` env), `--browser-version <version>` (pin Chromium build, e.g. `154.0.8037.57.1`)

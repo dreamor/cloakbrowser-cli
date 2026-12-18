@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { isPlaywrightSupported, readPackageVersion } from '../../src/commands/doctor.js';
+import { isNodeSupported, isPlaywrightSupported, readPackageVersion } from '../../src/commands/doctor.js';
+
+describe('isNodeSupported', () => {
+  it('checks the 22.12.0 minimum including process.version format', () => {
+    expect(isNodeSupported('v20.19.0')).toBe(false);
+    expect(isNodeSupported('22.11.9')).toBe(false);
+    expect(isNodeSupported('v22.12.0')).toBe(true);
+    expect(isNodeSupported('24.0.0')).toBe(true);
+    expect(isNodeSupported('invalid')).toBe(false);
+  });
+});
 
 describe('isPlaywrightSupported', () => {
-  it('accepts the range cloakbrowser 0.7.3 declares', () => {
+  it('accepts the supported peer range', () => {
     expect(isPlaywrightSupported('1.53.0')).toBe(true);
     expect(isPlaywrightSupported('1.60.0')).toBe(true);
     expect(isPlaywrightSupported('1.65.2')).toBe(true);

@@ -1,8 +1,7 @@
 import { CloakError } from './errors.js';
 import type { ResolvedLaunchOpts } from './options.js';
 
-// Use unknown for Playwright/cloakbrowser types — they live in peer deps
-// that may not be available at compile time.
+// The daemon uses a small, version-independent surface for Playwright handles.
 export type AnyBrowser = {
   newPage: (opts?: unknown) => Promise<AnyPage>;
   newContext: (opts?: unknown) => Promise<AnyContext>;
@@ -26,6 +25,7 @@ export type AnyContext = {
 };
 
 export type AnyPage = {
+  viewportSize?: () => { width: number; height: number } | null;
   goto: (url: string, opts?: unknown) => Promise<unknown>;
   goBack: (opts?: unknown) => Promise<unknown>;
   goForward: (opts?: unknown) => Promise<unknown>;
@@ -83,35 +83,15 @@ export type AnyRequest = {
   }>;
 };
 
-type CloakModule = {
-  launch: (opts?: unknown) => Promise<AnyBrowser>;
-  launchContext?: (opts?: unknown) => Promise<AnyContext>;
-  // Real signature is a single options object with `userDataDir` merged in
-  // — NOT `(userDataDir, opts)`. Confirmed empirically: the 2-arg form
-  // throws `The "path" argument must be of type string. Received undefined`
-  // because cloakbrowser reads `options.userDataDir`, not a first positional arg.
-  launchPersistentContext?: (opts: Record<string, unknown>) => Promise<AnyContext>;
-  ensureBinary?: (licenseKey?: string, browserVersion?: string, releaseChannel?: string) => Promise<string>;
-  binaryInfo?: (browserVersion?: string, releaseChannel?: string) => unknown;
-  clearCache?: () => unknown;
-  // Optional helpers exported since cloakbrowser v0.3.29.
-  // buildLaunchOptions – builds Playwright launch options from raw config
-  //   (resolves binary path, proxy, geoip, stealth args).
-  // buildContextOptions – builds Playwright context options from raw config
-  //   (strips locale/timezone from context-level opts).
-  // humanizeBrowser – applies human-like behavioral layer to an existing
-  //   Playwright browser instance (lazy-imported, no-op if humanize disabled).
-  buildLaunchOptions?: (raw: Record<string, unknown>) => Promise<Record<string, unknown>>;
-  buildContextOptions?: (raw: Record<string, unknown>) => Record<string, unknown>;
-  humanizeBrowser?: (browser: AnyBrowser, opts?: Record<string, unknown>) => Promise<void>;
-};
+// Keep the SDK lazy at runtime, but type-check calls against its real API.
+type CloakModule = typeof import('cloakbrowser');
 
 let cached: CloakModule | undefined;
 
 export async function loadCloakBrowser(): Promise<CloakModule> {
   if (cached) return cached;
   try {
-    const mod = (await import('cloakbrowser')) as unknown as CloakModule;
+    const mod = await import('cloakbrowser');
     cached = mod;
     return mod;
   } catch (err) {
@@ -131,34 +111,25 @@ export async function launchFromResolved(resolved: ResolvedLaunchOpts): Promise<
   const cb = await loadCloakBrowser();
   warnIfBinaryMissing(cb);
 
-  if (resolved.persistentDir) {
-    if (!cb.launchPersistentContext) {
-      throw new CloakError(
-        'MISSING_DEPENDENCY',
-        "Installed cloakbrowser does not expose launchPersistentContext (need cloakbrowser >= 0.5.2)"
-      );
-    }
-    const ctx = await withCloakbrowserStdoutRerouted(() =>
-      cb.launchPersistentContext!({ ...resolved.launchOptions, userDataDir: resolved.persistentDir })
-    );
-    return { kind: 'context', context: ctx, close: () => ctx.close() };
-  }
-
-  if (resolved.wantsContext && cb.launchContext) {
-    const ctx = await withCloakbrowserStdoutRerouted(() => cb.launchContext!(resolved.launchOptions));
+  const { persistentDir, launchOptions } = resolved;
+  if (persistentDir || resolved.wantsContext) {
+    const ctx = await withCloakbrowserStdoutRerouted(() => persistentDir
+      ? cb.launchPersistentContext({ ...launchOptions, userDataDir: persistentDir })
+      : cb.launchContext(launchOptions));
     return {
       kind: 'context',
-      context: ctx,
+      context: ctx as unknown as AnyContext,
       close: async () => {
-        const owner = ctx.browser?.();
+        // Persistent contexts own their browser and close it themselves.
+        const owner = persistentDir ? null : ctx.browser();
         await ctx.close();
         if (owner) await owner.close().catch(() => undefined);
       },
     };
   }
 
-  const browser = await withCloakbrowserStdoutRerouted(() => cb.launch(resolved.launchOptions));
-  return { kind: 'browser', browser, close: () => browser.close() };
+  const browser = await withCloakbrowserStdoutRerouted(() => cb.launch(launchOptions));
+  return { kind: 'browser', browser: browser as unknown as AnyBrowser, close: () => browser.close() };
 }
 
 /**

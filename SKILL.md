@@ -11,7 +11,7 @@
 - **Package Manager**: npm
 - **npm Package**: `@dreamor/cloakbrowser-cli`
 - **Category**: web / browser-automation
-- **Requires**: Node.js 20.19+ or 22.12+, cloakbrowser >= 0.7.3, playwright-core >= 1.53.0 < 1.66.0
+- **Requires**: Node.js >= 22.12.0, cloakbrowser >= 0.8.1 < 0.9.0, playwright-core >= 1.53.0 < 1.66.0
 - **Homepage**: https://github.com/dreamor/cloakbrowser-cli
 - **Source**: https://github.com/dreamor/cloakbrowser-cli
 
@@ -147,8 +147,8 @@ All CloakBrowser launch flags are exposed:
 - **Mode**: `--headless` / `--no-headless`, `--persistent <dir>`, `--channel <name>`
 - **Network**: `--proxy <url>`, `--geoip`
 - **Fingerprint**: `--fingerprint <seed>`, `--platform`, `--brand`, `--gpu-vendor`, `--gpu-renderer`, `--hardware-concurrency`, `--device-memory`, `--screen WxH`, `--webrtc-ip`
-- **Locale/Display**: `--timezone`, `--locale`, `--user-agent`, `--viewport WxH`, `--color-scheme`
-- **Humanize**: `--humanize`, `--humanize-preset careful|default|fast`, `--humanize-config <json>`
+- **Locale/Display**: `--timezone`, `--locale`, `--user-agent`, `--viewport WxH` (window size, not exact page dimensions; do not also pass `--window-size` or `--start-maximized`), `--color-scheme`
+- **Humanize**: `--humanize`, `--humanize-preset careful|default`, `--humanize-config <json>`
 - **Context**: `--storage-state <path>`, `--extra-headers <json>`, `--permissions <json>`, `--extension <path>` (⚠️ currently non-functional: Chromium 137+ removed --load-extension; CLI errors UNSUPPORTED_OPERATION)
 - **Misc**: `--extra-args <json>`, `--slow-mo <ms>`, `--timeout <ms>`
 - **License / binary**: `--license-key <key>` (required by cloakbrowser 0.7+; free key via `npx cloakbrowser login`; or env `CLOAKBROWSER_LICENSE_KEY`), `--browser-version <version>` (pin Chromium build)

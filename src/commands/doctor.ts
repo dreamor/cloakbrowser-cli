@@ -1,7 +1,9 @@
 import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { Command } from 'commander';
+import satisfies from 'semver/functions/satisfies.js';
 import { ok, fail, type GlobalFlags } from '../output.js';
 import { loadCloakBrowser } from '../browser.js';
 import { paths } from '../utils/paths.js';
@@ -29,13 +31,18 @@ function licenseStatus(): { ok: boolean; detail: string } {
   };
 }
 
-/** cloakbrowser 0.7.3 supports playwright-core >=1.53.0 <1.66.0. */
+// Keep diagnostics in sync with the published engine and peer ranges.
+const { engines, peerDependencies: peers } = createRequire(import.meta.url)('../../package.json') as {
+  engines: { node: string };
+  peerDependencies: { cloakbrowser: string; 'playwright-core': string };
+};
+
+export function isNodeSupported(version: string): boolean {
+  return satisfies(version, engines.node);
+}
+
 export function isPlaywrightSupported(version: string): boolean {
-  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
-  if (!m) return false;
-  const major = Number(m[1]);
-  const minor = Number(m[2]);
-  return major === 1 && minor >= 53 && minor <= 65;
+  return satisfies(version, peers['playwright-core']);
 }
 
 export function buildDoctorCmd(g: GF): Command {
@@ -44,13 +51,18 @@ export function buildDoctorCmd(g: GF): Command {
     const checks: Array<{ name: string; ok: boolean; detail?: string }> = [];
 
     // node
-    checks.push({ name: 'node', ok: true, detail: process.version });
+    checks.push({ name: 'node', ok: isNodeSupported(process.version), detail: `${process.version} (requires ${engines.node})` });
 
     // cloakbrowser
     let cbInfo: unknown = null;
     try {
       const cb = await loadCloakBrowser();
-      checks.push({ name: 'cloakbrowser', ok: true });
+      const version = await readPackageVersion('cloakbrowser');
+      checks.push({
+        name: 'cloakbrowser',
+        ok: !!version && satisfies(version, peers.cloakbrowser),
+        detail: `${version ?? 'unknown'} (requires ${peers.cloakbrowser})`,
+      });
       if (cb.binaryInfo) {
         try {
           cbInfo = cb.binaryInfo();
@@ -72,13 +84,11 @@ export function buildDoctorCmd(g: GF): Command {
       await import('playwright-core');
       checks.push({ name: 'playwright-core', ok: true });
       pwVersion = await readPackageVersion('playwright-core');
-      if (pwVersion) {
-        checks.push({
-          name: 'playwright-core.version',
-          ok: isPlaywrightSupported(pwVersion),
-          detail: `${pwVersion} (cloakbrowser 0.7.3 requires >=1.53.0 <1.66.0)`,
-        });
-      }
+      checks.push({
+        name: 'playwright-core.version',
+        ok: !!pwVersion && isPlaywrightSupported(pwVersion),
+        detail: `${pwVersion ?? 'unknown'} (requires ${peers['playwright-core']})`,
+      });
     } catch (err) {
       checks.push({ name: 'playwright-core', ok: false, detail: (err as Error).message });
     }
@@ -173,8 +183,6 @@ export function buildVersionCmd(g: GF, cliVersion: string): Command {
 export async function readPackageVersion(pkg: string): Promise<string | undefined> {
   try {
     const { readFile } = await import('node:fs/promises');
-    const { createRequire } = await import('node:module');
-    const { join } = await import('node:path');
     const req = createRequire(import.meta.url);
     const candidateDirs = req.resolve.paths(pkg) ?? [];
     for (const dir of candidateDirs) {

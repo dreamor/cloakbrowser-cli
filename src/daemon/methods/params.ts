@@ -19,8 +19,7 @@ export type SnapshotFilterOpts = {
   viewportOnly?: boolean;
   /**
    * Viewport height in px. Optional: when omitted the caller is expected to
-   * fill it in from the live viewport (page.snapshot falls back to
-   * page.viewportSize().height), so `--viewport-only` alone still filters.
+   * fill it in from Playwright or window.innerHeight for native windows.
    */
   viewportHeight?: number;
   /** Filter by attribute: "role=<value>", "tag=<value>", or "name=<substring>" */

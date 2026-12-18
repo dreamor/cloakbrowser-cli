@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.14] - 2026-12-18
+
+### Changed
+
+- Require Node.js >=22.12.0 and CloakBrowser >=0.8.1 <0.9.0. `cloak doctor` checks the installed Node, CloakBrowser and Playwright versions against the published requirements.
+- Check SDK calls against the installed types and test the real context builder. CI exercises both locked and latest compatible SDK versions.
+- Reject unsupported `--humanize-preset` values (including the formerly advertised `fast`) before launch.
+
+### Fixed
+
+- `--viewport WxH` now requests a native window size instead of passing the removed SDK viewport object. The page follows the window, so its CSS viewport may differ. Conflicting window flags in `--extra-args` are rejected.
+- `snapshot --viewport-only` uses `window.innerHeight` when Playwright returns a null viewport. Explicit `--viewport-height` still takes precedence.
+
 ## [0.5.12] - 2026-12-02
 
 ### Changed

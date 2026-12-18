@@ -16,7 +16,7 @@ describe.skipIf(!HAS_BINARY)('launch option nesting (requires CLOAK_BINARY_READY
   it('--persistent no longer crashes with "path must be a string"', async () => {
     const dir = '/tmp/cloak-e2e-persist-test';
     rmSync(dir, { recursive: true, force: true });
-    const resolved = resolveLaunchOpts({ persistent: dir, headless: true });
+    const resolved = resolveLaunchOpts({ persistent: dir, headless: true, viewport: '1280x720' });
     const handle = await launchFromResolved(resolved);
     try {
       expect(handle.kind).toBe('context');
@@ -25,6 +25,18 @@ describe.skipIf(!HAS_BINARY)('launch option nesting (requires CLOAK_BINARY_READY
       rmSync(dir, { recursive: true, force: true });
     }
   }, 30_000);
+
+  it('--viewport opens a native window without an emulated viewport', async () => {
+    const handle = await launchFromResolved(resolveLaunchOpts({ viewport: '1024x768', headless: true }));
+    try {
+      expect(handle.kind).toBe('context');
+      const page = await getPageOrCreate(handle);
+      expect(page.viewportSize?.()).toBeNull();
+      expect(await page.evaluate('window.innerHeight')).toBeGreaterThan(0);
+    } finally {
+      await handle.close();
+    }
+  });
 
   it('--extra-headers is actually sent to the server', async () => {
     const resolved = resolveLaunchOpts({ extraHeaders: '{"X-Cloak-Test":"present"}', headless: true });

@@ -3,10 +3,12 @@ import { CloakError } from '../errors.js';
 export function parseViewport(value: string | undefined): { width: number; height: number } | undefined {
   if (!value) return undefined;
   const m = /^(\d+)x(\d+)$/i.exec(value.trim());
-  if (!m) {
-    throw new CloakError('INVALID_ARG', `Invalid viewport "${value}", expected WxH (e.g. 1920x1080)`);
+  const width = Number(m?.[1]);
+  const height = Number(m?.[2]);
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0) {
+    throw new CloakError('INVALID_ARG', `Invalid viewport "${value}", expected positive WxH (e.g. 1920x1080)`);
   }
-  return { width: Number(m[1]), height: Number(m[2]) };
+  return { width, height };
 }
 
 export function parseJsonArg<T = unknown>(value: string | undefined, name: string): T | undefined {

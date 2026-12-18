@@ -15,6 +15,5 @@
  * here in Node).
  */
 export function toPageFn(source: string): (...args: unknown[]) => unknown {
-  // eslint-disable-next-line @typescript-eslint/no-implied-eval, no-new-func
   return new Function(`return (${source});`)() as (...args: unknown[]) => unknown;
 }

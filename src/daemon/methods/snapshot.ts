@@ -23,16 +23,12 @@ export const snapshotMethods: Record<string, MethodFn> = {
     const filterOpts: SnapshotFilterOpts = {};
     if (params.compact === true) filterOpts.compact = true;
     if (typeof params.limit === 'number') filterOpts.limit = params.limit;
-    if (typeof params.viewport_only === 'boolean') {
-      filterOpts.viewportOnly = params.viewport_only;
-      // Fall back to the live viewport so `--viewport-only` without an
-      // explicit height still filters (used to be a silent no-op). AnyPage
-      // is a loose union, so probe defensively like page.press does.
-      const vpFn = (ref.page as unknown as { viewportSize?: () => { height: number } | null }).viewportSize;
-      const live = typeof vpFn === 'function' ? vpFn.call(ref.page) : null;
+    if (params.viewport_only === true) {
+      filterOpts.viewportOnly = true;
+      // With viewport: null, Playwright doesn't know the page dimensions.
       filterOpts.viewportHeight = typeof params.viewport_height === 'number'
         ? params.viewport_height
-        : live?.height;
+        : ref.page.viewportSize?.()?.height ?? await ref.page.evaluate<number>('window.innerHeight');
     }
     if (typeof params.filter === 'string') filterOpts.filter = params.filter;
     if (typeof params.uid === 'string' && params.uid) filterOpts.uid = params.uid;

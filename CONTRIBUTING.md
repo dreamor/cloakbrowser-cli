@@ -4,9 +4,9 @@ Thanks for your interest in contributing! This guide covers everything you need 
 
 ## Prerequisites
 
-- **Node.js** 20.19+ or 22.12+
+- **Node.js** ≥ 22.12.0
 - **npm** ≥ 10
-- **CloakBrowser** ≥ 0.7.3 (`npm install -g cloakbrowser` or as dev dependency); save a key with `npx cloakbrowser login`
+- **CloakBrowser** ≥ 0.8.1, < 0.9.0 (`npm install -g cloakbrowser` or as dev dependency); save a key with `npx cloakbrowser login`
 - **Playwright** ≥ 1.53.0, < 1.66.0 (`npm install -g playwright-core`)
 
 ## Setup

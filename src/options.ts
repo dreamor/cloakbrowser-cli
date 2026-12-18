@@ -1,4 +1,5 @@
 import type { Command } from 'commander';
+import type { LaunchContextOptions } from 'cloakbrowser';
 import { CloakError } from './errors.js';
 import { parseViewport, parseJsonArg, parseInteger } from './utils/parse.js';
 
@@ -61,7 +62,7 @@ export type LaunchOpts = {
 };
 
 export type ResolvedLaunchOpts = {
-  launchOptions: Record<string, unknown>;
+  launchOptions: LaunchContextOptions;
   persistentDir?: string;
   wantsContext: boolean;
 };
@@ -102,9 +103,9 @@ function buildFingerprintArgs(opts: LaunchOpts): string[] {
 }
 
 export function resolveLaunchOpts(opts: LaunchOpts): ResolvedLaunchOpts {
-  const launchOptions: Record<string, unknown> = {};
+  const launchOptions: LaunchContextOptions = {};
   // cloakbrowser's LaunchOptions/LaunchContextOptions only define a fixed
-  // top-level field set (headless, proxy, userAgent, viewport, ...). Fields
+  // top-level field set (headless, proxy, userAgent, ...). Fields
   // that aren't in that interface — but are real Playwright launch()/
   // newContext() options — are silently dropped unless nested under these
   // two passthrough properties. Confirmed empirically against cloakbrowser
@@ -130,15 +131,18 @@ export function resolveLaunchOpts(opts: LaunchOpts): ResolvedLaunchOpts {
   if (opts.proxy) launchOptions.proxy = opts.proxy;
   if (opts.geoip !== undefined) launchOptions.geoip = opts.geoip;
   if (opts.humanize !== undefined) launchOptions.humanize = opts.humanize;
-  if (opts.humanizePreset) launchOptions.humanPreset = opts.humanizePreset;
+  if (opts.humanizePreset) {
+    if (opts.humanizePreset !== 'default' && opts.humanizePreset !== 'careful') {
+      throw new CloakError('INVALID_ARG', "--humanize-preset must be 'default' or 'careful'");
+    }
+    launchOptions.humanPreset = opts.humanizePreset;
+  }
   if (opts.humanizeConfig) {
     launchOptions.humanConfig = parseJsonArg(opts.humanizeConfig, 'humanize-config');
   }
   if (opts.licenseKey) launchOptions.licenseKey = opts.licenseKey;
   if (opts.browserVersion) launchOptions.browserVersion = opts.browserVersion;
 
-  const viewport = parseViewport(opts.viewport);
-  if (viewport) launchOptions.viewport = viewport;
   if (opts.userAgent) launchOptions.userAgent = opts.userAgent;
   if (opts.locale) launchOptions.locale = opts.locale;
   if (opts.timezone) launchOptions.timezoneId = opts.timezone;
@@ -198,6 +202,15 @@ export function resolveLaunchOpts(opts: LaunchOpts): ResolvedLaunchOpts {
     }
     args.push(...extra);
   }
+  // CloakBrowser 0.8 rejects viewport objects. Keep the CLI flag but size
+  // the native window; the page's CSS viewport can be smaller.
+  const viewport = parseViewport(opts.viewport);
+  if (viewport) {
+    if (args.some(arg => /^--(?:window-size|start-maximized)(?:=|$)/.test(arg))) {
+      throw new CloakError('INVALID_ARG', '--viewport conflicts with --window-size or --start-maximized in --extra-args');
+    }
+    args.push(`--window-size=${viewport.width},${viewport.height}`);
+  }
   if (args.length > 0) launchOptions.args = args;
 
   if (Object.keys(rawLaunchOptions).length > 0) launchOptions.launchOptions = rawLaunchOptions;
@@ -241,7 +254,7 @@ export const LAUNCH_OPTION_DEFS: readonly CliOptionDef[] = [
   { flags: '--proxy <url>', description: 'Proxy (http://user:pass@host:port or socks5://...)' },
   { flags: '--geoip', description: 'Auto-detect timezone/locale from proxy exit IP' },
   { flags: '--humanize', description: 'Enable human-like mouse/keyboard/scroll behavior' },
-  { flags: '--humanize-preset <name>', description: 'Humanize preset (careful|default|fast)' },
+  { flags: '--humanize-preset <name>', description: 'Humanize preset (careful|default)' },
   { flags: '--humanize-config <json>', description: 'Custom humanize config as JSON' },
   { flags: '--license-key <key>', description: "CloakBrowser license key (required since 0.7; free key via 'npx cloakbrowser login'; env: CLOAKBROWSER_LICENSE_KEY)" },
   { flags: '--browser-version <version>', description: 'Pin to a specific Chromium build (e.g. 154.0.8037.57.1)' },
@@ -252,7 +265,7 @@ export const LAUNCH_OPTION_DEFS: readonly CliOptionDef[] = [
   { flags: '--timezone <id>', description: 'Timezone (e.g. America/New_York)' },
   { flags: '--locale <id>', description: 'Locale (e.g. en-US)' },
   { flags: '--user-agent <ua>', description: 'Override User-Agent' },
-  { flags: '--viewport <WxH>', description: 'Viewport size (e.g. 1920x1080)' },
+  { flags: '--viewport <WxH>', description: 'Browser window size (e.g. 1920x1080); page viewport may be smaller' },
   { flags: '--platform <name>', description: 'Fingerprint platform (windows|macos|linux)' },
   { flags: '--platform-version <v>', description: 'Fingerprint platform version' },
   { flags: '--brand <name>', description: 'Browser brand' },

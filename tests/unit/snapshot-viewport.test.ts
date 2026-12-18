@@ -14,7 +14,7 @@ const tagged = {
 
 function makeCtx(liveViewportHeight: number | null): MethodCtx {
   const page = {
-    evaluate: vi.fn().mockResolvedValue(tagged),
+    evaluate: vi.fn(async (script: string) => script === 'window.innerHeight' ? 720 : tagged),
     viewportSize: vi.fn(() => liveViewportHeight === null ? null : { width: 800, height: liveViewportHeight }),
   };
   return { registry: { requirePage: () => ({ page }) } } as unknown as MethodCtx;
@@ -29,6 +29,14 @@ describe('page.snapshot viewport fallback', () => {
     const r = await call(snapshotMethods['page.snapshot'])({ session_id: 's-1', viewport_only: true }, makeCtx(100));
     expect(r.count).toBe(1);
     expect(r.items[0].uid).toBe('u1');
+  });
+
+  it('uses window.innerHeight for native windows with viewportSize() === null', async () => {
+    const r = await call(snapshotMethods['page.snapshot'])(
+      { session_id: 's-1', viewport_only: true, compact: true }, makeCtx(null),
+    );
+    expect(r.items.map(item => item.uid)).toEqual(['u1']);
+    expect(r.items[0].bbox).toBeUndefined();
   });
 
   it('applies viewportOnly before compact so the combination keeps filtered items', async () => {

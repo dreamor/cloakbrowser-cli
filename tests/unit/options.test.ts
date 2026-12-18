@@ -26,9 +26,14 @@ describe('resolveLaunchOpts', () => {
 
   it('parses viewport and screen', () => {
     const r = resolveLaunchOpts({ viewport: '1920x1080', screen: '2560x1440' });
-    expect(r.launchOptions.viewport).toEqual({ width: 1920, height: 1080 });
+    expect(r.launchOptions).not.toHaveProperty('viewport');
+    expect(r.launchOptions.args).toContain('--window-size=1920,1080');
     expect(r.launchOptions.args).toContain('--fingerprint-screen-width=2560');
     expect(r.launchOptions.args).toContain('--fingerprint-screen-height=1440');
+  });
+
+  it('rejects presets not supported by the installed SDK', () => {
+    expect(() => resolveLaunchOpts({ humanizePreset: 'fast' })).toThrow(/--humanize-preset/);
   });
 
   it('parses humanize-config JSON', () => {
@@ -40,8 +45,12 @@ describe('resolveLaunchOpts', () => {
     expect(() => resolveLaunchOpts({ extraArgs: '"not-an-array"' })).toThrow(/JSON array of strings/);
   });
 
-  it('rejects invalid viewport', () => {
-    expect(() => resolveLaunchOpts({ viewport: 'not-a-viewport' })).toThrow(/Invalid viewport/);
+  it.each(['not-a-viewport', '0x720', '1024x0', '99999999999999999x1'])('rejects invalid viewport %s', (viewport) => {
+    expect(() => resolveLaunchOpts({ viewport })).toThrow(/Invalid viewport/);
+  });
+
+  it.each(['--window-size=800,600', '--start-maximized'])('rejects --viewport with %s', (arg) => {
+    expect(() => resolveLaunchOpts({ viewport: '1280x720', extraArgs: JSON.stringify([arg]) })).toThrow(/--viewport/);
   });
 
   it('flags context-mode when context-level opts set', () => {
